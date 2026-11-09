@@ -23,7 +23,16 @@ const syncedManifest = {
 };
 
 export default defineConfig({
-	plugins: [crx({ manifest: syncedManifest })],
+	plugins: [
+		crx({
+			manifest: syncedManifest,
+			// Build the content script as a self-contained IIFE. In its default
+			// "loader" mode CRXJS also lists the bundle under
+			// `web_accessible_resources`, which lets any study.migaku.com page
+			// fetch it and detect the extension. The IIFE needs no such entry.
+			contentScripts: { standaloneFiles: ['src/content.ts'] },
+		}),
+	],
 	build: {
 		// Sourcemaps are intentionally OFF in production builds.
 		//
