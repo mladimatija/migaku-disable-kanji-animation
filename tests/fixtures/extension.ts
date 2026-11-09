@@ -2,7 +2,7 @@
 // unpacked, and serves tests/fixtures/migaku-study.html at the real Migaku URL
 // so the content script's `matches` pattern fires without a Migaku account.
 
-import { chromium, test as base, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,13 +59,22 @@ export const test = base.extend<Fixtures>({
 
 		await use(async (query = '') => {
 			const page = context.pages()[0] ?? (await context.newPage());
+			// The content script leaves no marker in the page (Migaku could read it),
+			// so watch over CDP for the isolated world Chrome creates to run it.
+			const cdp = await context.newCDPSession(page);
+			let injected = false;
+			cdp.on('Runtime.executionContextCreated', ({ context: ctx }) => {
+				if (ctx.origin.startsWith('chrome-extension://')) injected = true;
+			});
+			await cdp.send('Runtime.enable');
 			await page.goto(STUDY_URL + query);
-			// The content script flags <html> when it's running.
-			await page.waitForSelector('html[data-mdka-active]', { state: 'attached', timeout: 5000 });
+			await expect
+				.poll(() => injected, { message: 'content script should run on the study page', timeout: 5000 })
+				.toBe(true);
+			await cdp.detach();
 			return page;
 		});
 	},
 });
 
-export { expect } from '@playwright/test';
-export type { Page } from '@playwright/test';
+export { expect, type Page };

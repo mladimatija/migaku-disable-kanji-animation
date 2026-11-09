@@ -8,7 +8,5 @@
  *      presses Migaku's "Aa" toggle, then marks the card so the CSS lets go.
  */
 import { startFontPreview } from './font-preview.ts';
-import { ACTIVE_ATTR } from './selectors.ts';
 
 startFontPreview();
-document.documentElement.setAttribute(ACTIVE_ATTR, '');

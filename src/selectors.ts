@@ -21,9 +21,6 @@ export const SELECTORS = {
  */
 export const READY_ATTR = 'data-mdka-ready';
 
-/** Set on <html> when the content script is running (used by the e2e tests). */
-export const ACTIVE_ATTR = 'data-mdka-active';
-
 /**
  * If a root can't be switched within this window (e.g. Migaku renamed the
  * button), mark it ready anyway so the CSS stops hiding the drawing - the
