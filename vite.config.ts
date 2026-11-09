@@ -26,10 +26,15 @@ export default defineConfig({
 	plugins: [
 		crx({
 			manifest: syncedManifest,
-			// Build the content script as a self-contained IIFE. In its default
-			// "loader" mode CRXJS also lists the bundle under
-			// `web_accessible_resources`, which lets any study.migaku.com page
-			// fetch it and detect the extension. The IIFE needs no such entry.
+			// Build the content script as a self-contained IIFE that Chrome runs
+			// directly. CRXJS warns that its default loader can't guarantee exact
+			// `document_start` timing, and in 2.x that mode also listed the bundle
+			// under `web_accessible_resources`, letting study.migaku.com pages
+			// fetch it to detect the extension.
+			//
+			// patches/@crxjs+vite-plugin+*.patch (applied on `npm install`) drops a
+			// redundant `inlineDynamicImports` from this IIFE build, which makes
+			// Vite 8 warn on every build. Delete the patch once CRXJS fixes it.
 			contentScripts: { standaloneFiles: ['src/content.ts'] },
 		}),
 	],
