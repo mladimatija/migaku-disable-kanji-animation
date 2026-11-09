@@ -11,7 +11,8 @@
     - the "Aa" button re-renders asynchronously (queueMicrotask, like Vue),
     - .UiStrokeOrder__character-view exists only in font mode,
     - in font mode Migaku hides the graph / cross / autoplay with visibility.
-  Query flags: ?startFont=1 mounts in font mode, ?noToggle=1 omits the Aa button.
+  Query flags: ?startFont=1 mounts in font mode, ?noToggle=1 omits the Aa button,
+  ?lateToggle=1 renders the Aa button 200ms after the card mounts.
 -->
 <style>
   body { font-family: sans-serif; margin: 0; background: #ece6ff; }
@@ -33,6 +34,7 @@
 <button id="next" type="button">Next card</button>
 <script>
   const params = new URLSearchParams(location.search);
+  const TOGGLE = '<button type="button" class="UiStrokeOrder__show-character" title="Show character">Aa</button>';
   const KANJI = ['其', '角', '八'];
   let index = 0;
   let flipped = false;
@@ -56,7 +58,7 @@
     root.className = 'UiStrokeOrder';
     root.innerHTML =
       '<div class="UiStrokeOrder__bar">' +
-        (params.has('noToggle') ? '<span></span>' : '<button type="button" class="UiStrokeOrder__show-character" title="Show character">Aa</button>') +
+        (params.has('noToggle') || params.has('lateToggle') ? '<span></span>' : TOGGLE) +
         '<div class="UiStrokeOrder__label">KANJI</div>' +
         '<button type="button" class="UiStrokeOrder__autoplay" title="Autoplay">&#9654;</button>' +
       '</div>' +
@@ -81,13 +83,24 @@
     };
     render();
 
-    root.querySelector('.UiStrokeOrder__show-character')?.addEventListener('click', () => {
-      // Vue batches DOM updates into a microtask - mimic that.
-      queueMicrotask(() => { font = !font; render(); });
-    });
+    const wireToggle = () => {
+      root.querySelector('.UiStrokeOrder__show-character')?.addEventListener('click', () => {
+        // Vue batches DOM updates into a microtask - mimic that.
+        queueMicrotask(() => { font = !font; render(); });
+      });
+    };
+    wireToggle();
 
     card.innerHTML = '';
     card.appendChild(root);
+
+    // A child component that renders after the card has mounted.
+    if (params.has('lateToggle')) {
+      setTimeout(() => {
+        root.querySelector('.UiStrokeOrder__bar > span').outerHTML = TOGGLE;
+        wireToggle();
+      }, 200);
+    }
   }
 
   document.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); flip(); } });
