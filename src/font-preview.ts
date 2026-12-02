@@ -3,8 +3,24 @@ import { FAILSAFE_MS, READY_ATTR, SELECTORS } from './selectors.ts';
 /** Roots we've already armed a failsafe timer for. */
 const armed = new WeakSet<Element>();
 
+/** Warn about a tripped failsafe once per page, not on every card. */
+let warned = false;
+
 function markReady(root: Element): void {
 	root.setAttribute(READY_ATTR, '');
+}
+
+function failsafe(root: Element): void {
+	// The button may have shown up (and been clicked) since the timer was armed.
+	if (root.hasAttribute(READY_ATTR)) return;
+	if (!warned) {
+		warned = true;
+		console.warn(
+			`[Disable Kanji Animation] No "${SELECTORS.showCharacterButton}" button after ${FAILSAFE_MS} ms - ` +
+				"showing Migaku's default stroke order. Migaku may have changed its markup.",
+		);
+	}
+	markReady(root);
 }
 
 /**
@@ -27,7 +43,7 @@ export function switchToFontPreview(root: Element): boolean {
 			// wait for the next mutation. Bail out to the default UI if it never shows.
 			if (!armed.has(root)) {
 				armed.add(root);
-				window.setTimeout(() => markReady(root), FAILSAFE_MS);
+				window.setTimeout(() => failsafe(root), FAILSAFE_MS);
 			}
 			return false;
 		}

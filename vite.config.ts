@@ -23,7 +23,21 @@ const syncedManifest = {
 };
 
 export default defineConfig({
-	plugins: [crx({ manifest: syncedManifest })],
+	plugins: [
+		crx({
+			manifest: syncedManifest,
+			// Build the content script as a self-contained IIFE that Chrome runs
+			// directly. CRXJS warns that its default loader can't guarantee exact
+			// `document_start` timing, and in 2.x that mode also listed the bundle
+			// under `web_accessible_resources`, letting study.migaku.com pages
+			// fetch it to detect the extension.
+			//
+			// patches/@crxjs+vite-plugin+*.patch (applied on `npm install`) drops a
+			// redundant `inlineDynamicImports` from this IIFE build, which makes
+			// Vite 8 warn on every build. Delete the patch once CRXJS fixes it.
+			contentScripts: { standaloneFiles: ['src/content.ts'] },
+		}),
+	],
 	build: {
 		// Sourcemaps are intentionally OFF in production builds.
 		//
